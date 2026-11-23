@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+    <!-- 1. 引入外部数据库配置 -->
+    <properties resource="db.properties"/>
+
+    <!-- 2. 打开下划线转驼峰：real_name -> realName -->
+    <settings>
+        <setting name="mapUnderscoreToCamelCase" value="true"/>
+    </settings>
+
+    <!-- 3. 实体别名，XML 里可以直接写 User -->
+    <typeAliases>
+        <typeAlias type="com.example.entity.User" alias="User"/>
+    </typeAliases>
+
+    <!-- 4. 环境配置：dataSource 使用自定义的 Druid 工厂 -->
+    <environments default="development">
+        <environment id="development">
+            <transactionManager type="JDBC"/>
+            <!-- 关键：type 指向自定义工厂，这样 MyBatis 的数据源就是 Druid -->
+            <dataSource type="com.example.base.DruidDataSourceFactory">
+                <property name="driverClassName" value="${jdbc.driver}"/>
+                <property name="url"             value="${jdbc.url}"/>
+                <property name="username"        value="${jdbc.username}"/>
+                <property name="password"        value="${jdbc.password}"/>
+            </dataSource>
+        </environment>
+    </environments>
+
+    <!-- 5. Mapper 映射文件 -->
+    <mappers>
+        <mapper resource="mapper/UserMapper.xml"/>
+    </mappers>
+
+</configuration>
