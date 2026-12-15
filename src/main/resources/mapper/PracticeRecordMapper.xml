@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 PracticeRecordDao 全限定名一致 -->
+<mapper namespace="com.example.dao.PracticeRecordDao">
+
+    <!-- 查询全部答题记录，按 id 排序 -->
+    <select id="findAll" resultType="PracticeRecord">
+        SELECT id, user_id, question_id, course_id, kp_id, user_answer, is_correct, cost_seconds, source, practice_time
+        FROM t_practice_record
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询单条答题记录 -->
+    <select id="findById" parameterType="long" resultType="PracticeRecord">
+        SELECT id, user_id, question_id, course_id, kp_id, user_answer, is_correct, cost_seconds, source, practice_time
+        FROM t_practice_record
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增答题记录：id 自增不写，其余业务列写全 -->
+    <insert id="insert" parameterType="PracticeRecord">
+        INSERT INTO t_practice_record (user_id, question_id, course_id, kp_id, user_answer, is_correct, cost_seconds, source, practice_time)
+        VALUES (#{userId}, #{questionId}, #{courseId}, #{kpId}, #{userAnswer}, #{isCorrect}, #{costSeconds}, #{source}, #{practiceTime})
+    </insert>
+
+    <!-- 修改答题记录：按 id 更新全部业务列 -->
+    <update id="update" parameterType="PracticeRecord">
+        UPDATE t_practice_record
+        SET user_id       = #{userId},
+            question_id   = #{questionId},
+            course_id     = #{courseId},
+            kp_id         = #{kpId},
+            user_answer   = #{userAnswer},
+            is_correct    = #{isCorrect},
+            cost_seconds  = #{costSeconds},
+            source        = #{source},
+            practice_time = #{practiceTime}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除答题记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_practice_record WHERE id = #{id}
+    </delete>
+
+    <!-- 答题记录特有：查询某用户全部答题记录，按 practice_time 倒序 -->
+    <select id="findByUserId" parameterType="long" resultType="PracticeRecord">
+        SELECT id, user_id, question_id, course_id, kp_id, user_answer, is_correct, cost_seconds, source, practice_time
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+        ORDER BY practice_time DESC
+    </select>
+
+    <!-- 答题记录特有：统计某用户答题总数 -->
+    <select id="countByUserId" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 答题记录特有：统计某用户答对题数（is_correct = 1） -->
+    <select id="countCorrectByUserId" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+          AND is_correct = 1
+    </select>
+
+    <!-- ===================== 阶段 6：错题本与学习统计（聚合 SQL） ===================== -->
+    <!-- 统计结果统一用 resultType="map"：每行是一个 HashMap，key 就是下面的列别名。
+         选 Map 而不是新建统计 VO 的理由：这些行是"多种聚合结果的投影"，列会随需求增减，
+         用 Map 不必为每种统计各写一个 VO；字段含义在 SQL 注释与 Dao 接口注释里说清楚。
+         注意：聚合出的时间列（如 MAX(practice_time)）在 resultType="map" 下会被驱动映射成
+         java.time.LocalDateTime，JSP 的 fmt:formatDate 只认 java.util.Date，会直接 500。
+         因此时间列统一用 DATE_FORMAT 输出 'yyyy-MM-dd HH:mm' 字符串，页面直接 ${} 显示。 -->
+
+    <!-- 错题本：只统计答错(is_correct = 0)的记录，按题目 GROUP BY 去重；
+         wrongCount = 这道题累计答错次数，lastWrongTime = 最近一次答错时间；
+         题干/知识点/课程名联表取出，避免页面上再逐题查库。
+         GROUP BY 写全所有非聚合列，兼容 MySQL 默认开启的 ONLY_FULL_GROUP_BY。 -->
+    <select id="findWrongSummaryByUserId" parameterType="long" resultType="map">
+        SELECT r.question_id  AS questionId,
+               q.stem         AS stem,
+               q.question_type AS questionType,
+               q.difficulty   AS difficulty,
+               q.kp_id        AS kpId,
+               kp.kp_name     AS kpName,
+               c.course_name  AS courseName,
+               COUNT(*)       AS wrongCount,
+               DATE_FORMAT(MAX(r.practice_time), '%Y-%m-%d %H:%i') AS lastWrongTime
+        FROM t_practice_record r
+                 JOIN t_question q ON q.id = r.question_id
+                 LEFT JOIN t_knowledge_point kp ON kp.id = q.kp_id
+                 LEFT JOIN t_course c ON c.id = q.course_id
+        WHERE r.user_id = #{userId}
+          AND r.is_correct = 0
+        GROUP BY r.question_id, q.stem, q.question_type, q.difficulty, q.kp_id, kp.kp_name, c.course_name
+        ORDER BY wrongCount DESC, lastWrongTime DESC
+    </select>
+
+    <!-- 学习统计总览：总答题数、答对数、正确率。
+         正确率 = 答对数 * 100.0 / 总数；NULLIF 防止"一条记录都没有"时除零，
+         再用 COALESCE 把 NULL 兜底成 0，保证页面拿到的是数字。 -->
+    <select id="statOverviewByUserId" parameterType="long" resultType="map">
+        SELECT COUNT(*) AS totalCount,
+               COALESCE(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END), 0) AS correctCount,
+               COALESCE(ROUND(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) * 100.0
+                                  / NULLIF(COUNT(*), 0), 1), 0)             AS correctRate
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 按知识点分组统计：正确率升序（低的在前），方便一眼看到最弱的知识点。
+         这里的 r.kp_id 是答题时冗余写入的，题目后来被改挂到别的知识点也不影响历史统计。 -->
+    <select id="statByKp" parameterType="long" resultType="map">
+        SELECT r.kp_id       AS kpId,
+               COALESCE(kp.kp_name, '未知知识点') AS kpName,
+               c.course_name AS courseName,
+               COUNT(*)      AS totalCount,
+               SUM(CASE WHEN r.is_correct = 1 THEN 1 ELSE 0 END) AS correctCount,
+               ROUND(SUM(CASE WHEN r.is_correct = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS correctRate,
+               DATE_FORMAT(MAX(r.practice_time), '%Y-%m-%d %H:%i') AS lastTime
+        FROM t_practice_record r          LEFT JOIN t_knowledge_point kp ON kp.id = r.kp_id
+                 LEFT JOIN t_course c ON c.id = r.course_id
+        WHERE r.user_id = #{userId}
+        GROUP BY r.kp_id, kp.kp_name, c.course_name
+        ORDER BY correctRate ASC, totalCount DESC
+    </select>
+
+    <!-- 近 7 天每日答题量：含今天，往前推 6 天；按 DATE(practice_time) 分组。
+         只返回有记录的日期，缺勤日期由 Service 层补 0，页面才能画出连续 7 天。 -->
+    <select id="statLast7Days" parameterType="long" resultType="map">
+        SELECT DATE(practice_time) AS day,
+               COUNT(*)            AS totalCount,
+               SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correctCount
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+          AND practice_time &gt;= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(practice_time)
+        ORDER BY day ASC
+    </select>
+
+    <!-- 最近一次练习成绩（学生首页用）：按答题日期分组取最近的一天。
+         本工程没有"练习轮次"表，约定"同一天内的答题"算一次练习；从未答题时返回 null。 -->
+    <select id="statLastPracticeDay" parameterType="long" resultType="map">
+        SELECT DATE_FORMAT(MAX(practice_time), '%Y-%m-%d') AS day,
+               COUNT(*) AS totalCount,
+               SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) AS correctCount,
+               ROUND(SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS correctRate
+        FROM t_practice_record
+        WHERE user_id = #{userId}
+        GROUP BY DATE(practice_time)
+        ORDER BY MAX(practice_time) DESC
+        LIMIT 1
+    </select>
+
+</mapper>

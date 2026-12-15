@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 StudyTaskDao 全限定名一致 -->
+<mapper namespace="com.example.dao.StudyTaskDao">
+
+    <!-- 查询全部 -->
+    <select id="findAll" resultType="StudyTask">
+        SELECT id, plan_id, user_id, kp_id, task_title, plan_date, status, finish_time, remark
+        FROM t_study_task
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询 -->
+    <select id="findById" parameterType="long" resultType="StudyTask">
+        SELECT id, plan_id, user_id, kp_id, task_title, plan_date, status, finish_time, remark
+        FROM t_study_task
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增：可空列显式声明 jdbcType，避免传 null 时驱动无法推断类型 -->
+    <insert id="insert" parameterType="StudyTask">
+        INSERT INTO t_study_task (plan_id, user_id, kp_id, task_title, plan_date, status, finish_time, remark)
+        VALUES (#{planId}, #{userId}, #{kpId,jdbcType=BIGINT}, #{taskTitle}, #{planDate,jdbcType=DATE}, #{status}, #{finishTime,jdbcType=TIMESTAMP}, #{remark,jdbcType=VARCHAR})
+    </insert>
+
+    <!-- 修改 -->
+    <update id="update" parameterType="StudyTask">
+        UPDATE t_study_task
+        SET plan_id     = #{planId},
+            user_id     = #{userId},
+            kp_id       = #{kpId},
+            task_title  = #{taskTitle},
+            plan_date   = #{planDate,jdbcType=DATE},
+            status      = #{status},
+            finish_time = #{finishTime},
+            remark      = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_study_task WHERE id = #{id}
+    </delete>
+
+    <!-- 学习任务特有：按计划查询任务，按计划日期、主键排序 -->
+    <select id="findByPlanId" resultType="StudyTask">
+        SELECT id, plan_id, user_id, kp_id, task_title, plan_date, status, finish_time, remark
+        FROM t_study_task
+        WHERE plan_id = #{planId}
+        ORDER BY plan_date, id
+    </select>
+
+    <!-- 学习任务特有：按用户 + 日期查询任务（今日待办），日期只比较年月日 -->
+    <select id="findByUserIdAndPlanDate" resultType="StudyTask">
+        SELECT id, plan_id, user_id, kp_id, task_title, plan_date, status, finish_time, remark
+        FROM t_study_task
+        WHERE user_id = #{userId}
+          AND plan_date = #{planDate,jdbcType=DATE}
+        ORDER BY plan_date, id
+    </select>
+
+    <!-- 学习任务特有：统计某用户某天指定状态的任务数 -->
+    <select id="countByUserIdAndPlanDate" resultType="int">
+        SELECT COUNT(*)
+        FROM t_study_task
+        WHERE user_id = #{userId}
+          AND plan_date = #{planDate,jdbcType=DATE}
+          AND status = #{status}
+    </select>
+
+    <!-- 学习任务特有：完成任务，状态置 1 并记录完成时间 -->
+    <update id="finish">
+        UPDATE t_study_task
+        SET status      = 1,
+            finish_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- ===================== 阶段 7：学习计划列表（联表取名称） ===================== -->
+    <!-- 日期列统一用 DATE_FORMAT 输出字符串：resultType="map" 下 DATE/DATETIME 会被驱动映射成
+         java.time.LocalDate / LocalDateTime，JSP 的 fmt:formatDate 只认 java.util.Date，会直接 500。 -->
+
+    <!-- 学生端任务列表：联知识点、课程取名称；status 为 null 表示查全部状态（全部/未完成/已完成筛选）。
+         按计划日期升序，最近的待办排在前面。参数用 Map：userId、status。 -->
+    <select id="findDetailByUserId" resultType="map">
+        SELECT t.id        AS id,
+               t.task_title AS taskTitle,
+               DATE_FORMAT(t.plan_date, '%Y-%m-%d') AS planDate,
+               t.status   AS status,
+               DATE_FORMAT(t.finish_time, '%Y-%m-%d %H:%i') AS finishTime,
+               t.remark   AS remark,
+               t.kp_id    AS kpId,
+               kp.kp_name AS kpName,
+               c.course_name AS courseName
+        FROM t_study_task t
+                 LEFT JOIN t_knowledge_point kp ON kp.id = t.kp_id
+                 LEFT JOIN t_course c ON c.id = kp.course_id
+        WHERE t.user_id = #{userId}
+        <if test="status != null">
+            AND t.status = #{status}
+        </if>
+        ORDER BY t.plan_date ASC, t.id ASC
+    </select>
+
+    <!-- 教师端：查看"我所教课程"下学生的学习任务完成情况。
+         关联链：任务 → 知识点 → 课程，课程.create_user_id = 当前教师；
+         没挂知识点的任务不属于任何课程，因此不出现在教师端。 -->
+    <select id="findDetailByTeacherId" parameterType="long" resultType="map">
+        SELECT t.id        AS id,
+               u.real_name AS studentName,
+               t.task_title AS taskTitle,
+               kp.kp_name AS kpName,
+               c.course_name AS courseName,
+               DATE_FORMAT(t.plan_date, '%Y-%m-%d') AS planDate,
+               t.status   AS status,
+               DATE_FORMAT(t.finish_time, '%Y-%m-%d %H:%i') AS finishTime
+        FROM t_study_task t
+                 JOIN t_user u ON u.id = t.user_id
+                 LEFT JOIN t_knowledge_point kp ON kp.id = t.kp_id
+                 LEFT JOIN t_course c ON c.id = kp.course_id
+        WHERE c.create_user_id = #{teacherId}
+        ORDER BY t.plan_date DESC, t.id DESC
+    </select>
+
+</mapper>

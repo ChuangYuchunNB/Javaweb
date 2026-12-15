@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 UserRoleDao 全限定名一致 -->
+<mapper namespace="com.example.dao.UserRoleDao">
+
+    <!-- 查询全部 -->
+    <select id="findAll" resultType="UserRole">
+        SELECT id, user_id, role_id, create_time
+        FROM t_user_role
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询 -->
+    <select id="findById" parameterType="long" resultType="UserRole">
+        SELECT id, user_id, role_id, create_time
+        FROM t_user_role
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="UserRole">
+        INSERT INTO t_user_role (user_id, role_id)
+        VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <!-- 修改 -->
+    <update id="update" parameterType="UserRole">
+        UPDATE t_user_role
+        SET user_id = #{userId},
+            role_id = #{roleId}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_user_role WHERE id = #{id}
+    </delete>
+
+    <!-- 用户角色关联特有：查询某用户的关联记录 -->
+    <select id="findByUserId" resultType="UserRole">
+        SELECT id, user_id, role_id, create_time
+        FROM t_user_role
+        WHERE user_id = #{userId}
+        ORDER BY id
+    </select>
+
+    <!-- 用户角色关联特有：删除某用户全部关联记录 -->
+    <delete id="deleteByUserId" parameterType="long">
+        DELETE FROM t_user_role WHERE user_id = #{userId}
+    </delete>
+
+</mapper>

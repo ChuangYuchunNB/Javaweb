@@ -13,8 +13,8 @@ public interface BaseDao<T> {
     /** 查询全部 */
     List<T> findAll();
 
-    /** 根据主键查询 */
-    T findById(Integer id);
+    /** 根据主键查询（主键统一使用 Long，对应库里的 BIGINT） */
+    T findById(Long id);
 
     /** 新增一条记录，返回受影响行数 */
     int insert(T t);
@@ -23,5 +23,5 @@ public interface BaseDao<T> {
     int update(T t);
 
     /** 根据主键删除，返回受影响行数 */
-    int deleteById(Integer id);
+    int deleteById(Long id);
 }

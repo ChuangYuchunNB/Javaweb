@@ -68,7 +68,11 @@ public class UserServlet extends HttpServlet {
     /** 查询单个用户并转发到修改页 */
     private void toEditPage(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        Integer id = Integer.valueOf(req.getParameter("id"));
+        Long id = parseId(req);
+        if (id == null) {
+            resp.sendRedirect(req.getContextPath() + "/user/list");
+            return;
+        }
         req.setAttribute("user", userService.findById(id));
         req.getRequestDispatcher("/WEB-INF/views/user-edit.jsp").forward(req, resp);
     }
@@ -81,16 +85,23 @@ public class UserServlet extends HttpServlet {
 
     /** 执行修改 */
     private void update(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long id = parseId(req);
+        if (id == null) {
+            resp.sendRedirect(req.getContextPath() + "/user/list");
+            return;
+        }
         User user = buildUser(req);
-        user.setId(Integer.valueOf(req.getParameter("id")));
+        user.setId(id);
         userService.update(user);
         resp.sendRedirect(req.getContextPath() + "/user/list");
     }
 
     /** 执行删除 */
     private void delete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Integer id = Integer.valueOf(req.getParameter("id"));
-        userService.deleteById(id);
+        Long id = parseId(req);
+        if (id != null) {
+            userService.deleteById(id);
+        }
         resp.sendRedirect(req.getContextPath() + "/user/list");
     }
 
@@ -100,6 +111,35 @@ public class UserServlet extends HttpServlet {
         user.setUsername(req.getParameter("username"));
         user.setPassword(req.getParameter("password"));
         user.setRealName(req.getParameter("realName"));
+        user.setGender(parseInt(req.getParameter("gender"), 0));
+        user.setPhone(req.getParameter("phone"));
+        user.setEmail(req.getParameter("email"));
+        user.setStatus(parseInt(req.getParameter("status"), 1));
         return user;
+    }
+
+    /** 解析 id 参数，缺失或非法时返回 null，避免 NumberFormatException 直接 500 */
+    private Long parseId(HttpServletRequest req) {
+        String id = req.getParameter("id");
+        if (id == null || id.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(id.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** 解析整型参数，缺失或非法时使用默认值，避免 NOT NULL 列写入 null */
+    private Integer parseInt(String value, int defaultValue) {
+        if (value == null || value.trim().isEmpty()) {
+            return defaultValue;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
     }
 }

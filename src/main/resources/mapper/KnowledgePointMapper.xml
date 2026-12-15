@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 KnowledgePointDao 全限定名一致 -->
+<mapper namespace="com.example.dao.KnowledgePointDao">
+
+    <!-- 查询全部 -->
+    <select id="findAll" resultType="KnowledgePoint">
+        SELECT id, course_id, parent_id, kp_name, kp_code, difficulty, sort_no, description, status, create_time, update_time
+        FROM t_knowledge_point
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询 -->
+    <select id="findById" parameterType="long" resultType="KnowledgePoint">
+        SELECT id, course_id, parent_id, kp_name, kp_code, difficulty, sort_no, description, status, create_time, update_time
+        FROM t_knowledge_point
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" parameterType="KnowledgePoint">
+        INSERT INTO t_knowledge_point (course_id, parent_id, kp_name, kp_code, difficulty, sort_no, description, status)
+        VALUES (#{courseId}, #{parentId}, #{kpName}, #{kpCode}, #{difficulty}, #{sortNo}, #{description}, #{status})
+    </insert>
+
+    <!-- 修改（create_time 不改，update_time 由数据库自动维护） -->
+    <update id="update" parameterType="KnowledgePoint">
+        UPDATE t_knowledge_point
+        SET course_id   = #{courseId},
+            parent_id   = #{parentId},
+            kp_name     = #{kpName},
+            kp_code     = #{kpCode},
+            difficulty  = #{difficulty},
+            sort_no     = #{sortNo},
+            description = #{description},
+            status      = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_knowledge_point WHERE id = #{id}
+    </delete>
+
+    <!-- 知识点特有：按课程查询，按排序号、id 升序 -->
+    <select id="findByCourseId" parameterType="long" resultType="KnowledgePoint">
+        SELECT id, course_id, parent_id, kp_name, kp_code, difficulty, sort_no, description, status, create_time, update_time
+        FROM t_knowledge_point
+        WHERE course_id = #{courseId}
+        ORDER BY sort_no, id
+    </select>
+
+    <!-- 知识点特有：按父节点查询子知识点 -->
+    <select id="findByParentId" parameterType="long" resultType="KnowledgePoint">
+        SELECT id, course_id, parent_id, kp_name, kp_code, difficulty, sort_no, description, status, create_time, update_time
+        FROM t_knowledge_point
+        WHERE parent_id = #{parentId}
+        ORDER BY sort_no, id
+    </select>
+
+    <!-- 知识点特有：统计某课程下知识点数量 -->
+    <select id="countByCourseId" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM t_knowledge_point
+        WHERE course_id = #{courseId}
+    </select>
+
+</mapper>

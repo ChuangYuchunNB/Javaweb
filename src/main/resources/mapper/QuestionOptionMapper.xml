@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 QuestionOptionDao 全限定名一致 -->
+<mapper namespace="com.example.dao.QuestionOptionDao">
+
+    <!-- 查询全部选项，按 id 排序 -->
+    <select id="findAll" resultType="QuestionOption">
+        SELECT id, question_id, option_label, option_content, is_correct, sort_no
+        FROM t_question_option
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询单个选项 -->
+    <select id="findById" parameterType="long" resultType="QuestionOption">
+        SELECT id, question_id, option_label, option_content, is_correct, sort_no
+        FROM t_question_option
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增选项：id 自增不写，其余业务列写全 -->
+    <insert id="insert" parameterType="QuestionOption">
+        INSERT INTO t_question_option (question_id, option_label, option_content, is_correct, sort_no)
+        VALUES (#{questionId}, #{optionLabel}, #{optionContent}, #{isCorrect}, #{sortNo})
+    </insert>
+
+    <!-- 修改选项：按 id 更新全部业务列 -->
+    <update id="update" parameterType="QuestionOption">
+        UPDATE t_question_option
+        SET question_id    = #{questionId},
+            option_label   = #{optionLabel},
+            option_content = #{optionContent},
+            is_correct     = #{isCorrect},
+            sort_no        = #{sortNo}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除选项 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_question_option WHERE id = #{id}
+    </delete>
+
+    <!-- 选项特有：查询某道题的全部选项，按 sort_no 升序 -->
+    <select id="findByQuestionId" parameterType="long" resultType="QuestionOption">
+        SELECT id, question_id, option_label, option_content, is_correct, sort_no
+        FROM t_question_option
+        WHERE question_id = #{questionId}
+        ORDER BY sort_no
+    </select>
+
+    <!-- 选项特有：按题目ID删除该题全部选项 -->
+    <delete id="deleteByQuestionId" parameterType="long">
+        DELETE FROM t_question_option WHERE question_id = #{questionId}
+    </delete>
+
+</mapper>

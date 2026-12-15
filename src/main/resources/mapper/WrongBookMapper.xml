@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- namespace 必须与 WrongBookDao 全限定名一致 -->
+<mapper namespace="com.example.dao.WrongBookDao">
+
+    <!-- 查询全部错题记录，按 id 排序 -->
+    <select id="findAll" resultType="WrongBook">
+        SELECT id, user_id, question_id, kp_id, wrong_count, last_user_answer, last_wrong_time, status, create_time, update_time
+        FROM t_wrong_book
+        ORDER BY id
+    </select>
+
+    <!-- 根据 id 查询单条错题记录 -->
+    <select id="findById" parameterType="long" resultType="WrongBook">
+        SELECT id, user_id, question_id, kp_id, wrong_count, last_user_answer, last_wrong_time, status, create_time, update_time
+        FROM t_wrong_book
+        WHERE id = #{id}
+    </select>
+
+    <!-- 新增错题记录：id 自增不写，create_time / update_time 由数据库默认值维护 -->
+    <insert id="insert" parameterType="WrongBook">
+        INSERT INTO t_wrong_book (user_id, question_id, kp_id, wrong_count, last_user_answer, last_wrong_time, status)
+        VALUES (#{userId}, #{questionId}, #{kpId}, #{wrongCount}, #{lastUserAnswer}, #{lastWrongTime}, #{status})
+    </insert>
+
+    <!-- 修改错题记录：按 id 更新全部业务列，不写 create_time / update_time -->
+    <update id="update" parameterType="WrongBook">
+        UPDATE t_wrong_book
+        SET user_id          = #{userId},
+            question_id      = #{questionId},
+            kp_id            = #{kpId},
+            wrong_count      = #{wrongCount},
+            last_user_answer = #{lastUserAnswer},
+            last_wrong_time  = #{lastWrongTime},
+            status           = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据 id 删除错题记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM t_wrong_book WHERE id = #{id}
+    </delete>
+
+    <!-- 错题本特有：查询某用户错题列表，按 last_wrong_time 倒序 -->
+    <select id="findByUserId" parameterType="long" resultType="WrongBook">
+        SELECT id, user_id, question_id, kp_id, wrong_count, last_user_answer, last_wrong_time, status, create_time, update_time
+        FROM t_wrong_book
+        WHERE user_id = #{userId}
+        ORDER BY last_wrong_time DESC
+    </select>
+
+    <!-- 错题本特有：查询某用户某道题的错题记录，查不到返回 null -->
+    <select id="findByUserIdAndQuestionId" resultType="WrongBook">
+        SELECT id, user_id, question_id, kp_id, wrong_count, last_user_answer, last_wrong_time, status, create_time, update_time
+        FROM t_wrong_book
+        WHERE user_id = #{userId}
+          AND question_id = #{questionId}
+    </select>
+
+    <!-- 错题本特有：统计某用户错题总数 -->
+    <select id="countByUserId" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM t_wrong_book
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>

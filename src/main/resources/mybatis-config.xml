@@ -11,9 +11,19 @@
         <setting name="mapUnderscoreToCamelCase" value="true"/>
     </settings>
 
-    <!-- 3. 实体别名，XML 里可以直接写 User -->
+    <!-- 3. 实体别名，XML 里可以直接写 User / Course 等简单类名 -->
     <typeAliases>
         <typeAlias type="com.example.entity.User" alias="User"/>
+        <typeAlias type="com.example.entity.Role" alias="Role"/>
+        <typeAlias type="com.example.entity.UserRole" alias="UserRole"/>
+        <typeAlias type="com.example.entity.Course" alias="Course"/>
+        <typeAlias type="com.example.entity.KnowledgePoint" alias="KnowledgePoint"/>
+        <typeAlias type="com.example.entity.Question" alias="Question"/>
+        <typeAlias type="com.example.entity.QuestionOption" alias="QuestionOption"/>
+        <typeAlias type="com.example.entity.PracticeRecord" alias="PracticeRecord"/>
+        <typeAlias type="com.example.entity.WrongBook" alias="WrongBook"/>
+        <typeAlias type="com.example.entity.StudyPlan" alias="StudyPlan"/>
+        <typeAlias type="com.example.entity.StudyTask" alias="StudyTask"/>
     </typeAliases>
 
     <!-- 4. 环境配置：dataSource 使用自定义的 Druid 工厂 -->
@@ -30,9 +40,19 @@
         </environment>
     </environments>
 
-    <!-- 5. Mapper 映射文件 -->
+    <!-- 5. Mapper 映射文件：每个实体一份 XML，namespace 与对应 Dao 全限定名一致 -->
     <mappers>
         <mapper resource="mapper/UserMapper.xml"/>
+        <mapper resource="mapper/RoleMapper.xml"/>
+        <mapper resource="mapper/UserRoleMapper.xml"/>
+        <mapper resource="mapper/CourseMapper.xml"/>
+        <mapper resource="mapper/KnowledgePointMapper.xml"/>
+        <mapper resource="mapper/QuestionMapper.xml"/>
+        <mapper resource="mapper/QuestionOptionMapper.xml"/>
+        <mapper resource="mapper/PracticeRecordMapper.xml"/>
+        <mapper resource="mapper/WrongBookMapper.xml"/>
+        <mapper resource="mapper/StudyPlanMapper.xml"/>
+        <mapper resource="mapper/StudyTaskMapper.xml"/>
     </mappers>
 
 </configuration>

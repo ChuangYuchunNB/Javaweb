@@ -26,7 +26,7 @@ public class UserDaoImpl implements UserDao {
     }
 
     @Override
-    public User findById(Integer id) {
+    public User findById(Long id) {
         try (SqlSession session = MyBatisUtil.getSession()) {
             return session.selectOne(NS + "findById", id);
         }
@@ -47,7 +47,7 @@ public class UserDaoImpl implements UserDao {
     }
 
     @Override
-    public int deleteById(Integer id) {
+    public int deleteById(Long id) {
         try (SqlSession session = MyBatisUtil.getSession()) {
             return session.delete(NS + "deleteById", id);
         }
